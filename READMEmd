@@ -15,8 +15,8 @@ I was not sure if the official swapi.dev returns paginated results, but I did no
 # PostgreSQL 9.5+ or MySQL 8.0.19+ or SQLite 3.24+
 
 # INSTALLATION AND BASIC COMMANDS:
-*   git clone https://github.com/georgegianno/swapi-app.git
-*   cd swapi-app && make build_app (Installs environment from scratch, incuding database and schema creation)
+*   `make build_app` (Installs environment from scratch, including database and schema creation)
+*   `pytest` (Runs the full test suite)
 
 # ARCHITECTURE
 The system follows a layered architecture:
@@ -34,14 +34,14 @@ The system follows a layered architecture:
 *   No authentication mechanism is implemented, as the API is designed to be public and mirrors SWAPI's open-access model.
 
 ### DATA LAYER (MODELS)
-*   Models represent SWAPI entities: `Character`, `Film`, `Starship`. Their relations to other entities (i.e. vehicles) are stored in JsonField and not as many to many.
+*   Models represent SWAPI entities: `Character`, `Film`, `Starship`. Their relations to other entities (i.e. vehicles) are stored in **JsonField** and not as many to many.
 *   SWAPI **"url"** field is used as the canonical unique identifier
 *   `AbstractSwapiModel` centralizes shared fields and behavior
 *   Many-to-many relationships use **explicit through models**
 *   Through models store ordering and enforce uniqueness constraints
 
 ### UTILITY LAYER
-*   Provides reusable filtering logic (`icontains`-based dynamic filtering, with 100 characters maximum length per parameter)
+*   Provides reusable filtering logic (**icontains-based** dynamic filtering, with 100 characters maximum length per parameter)
 *   Standard pagination implementation
 *   Standard API response formatting
 *   Ensures consistency across all list endpoints
@@ -54,7 +54,7 @@ The system follows a layered architecture:
 *   `GET /starships/` → List starships
 
 ### Features:
-*   **Filtering** via query parameters (`icontains` lookup). Acceptable parameters: name, page, num_results. All the other parameters will be ignored and a message is returned.
+*   **Filtering** via query parameters (`icontains` lookup). Acceptable parameters: `name`, `page`, `num_results`. All other parameters will be ignored and a message is returned.
 *   **Pagination** with configurable page size
 *   **Consistent response structure** across all endpoints
 
@@ -107,3 +107,10 @@ The API is fully documented using **OpenAPI 3.0** via `drf-spectacular`. The fol
 *   `/api/schema/`: The raw YAML/JSON OpenAPI schema.
 *   `/api/docs/`: **Swagger UI** for interactive API exploration and testing.
 *   `/api/redoc/`: **ReDoc** for documentation layout.
+
+### TESTING STRATEGY & COVERAGE
+The project employs a testing suite using `pytest` and `Django APITestCase` to ensure data integrity and service resilience:
+*   **Service Resilience:** Validates retry mechanisms, exponential backoff logic, and handling of network timeouts/malformed JSON.
+*   **Synchronization Integrity:** Confirmed through tests for differential sync (UPSERT), stale record purging, and M2M relationship cleanup.
+*   **Order Preservation:** Strict verification that SWAPI's display order is maintained in local through-models.
+*   **API Functionality:** Full coverage for dynamic filtering (`icontains`), pagination parameters, and boundary testing for invalid payloads.
