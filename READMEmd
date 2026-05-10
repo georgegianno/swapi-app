@@ -1,10 +1,13 @@
 # OVERVIEW
-This project is a **Django REST Framework** backend that integrates with the Star Wars API (SWAPI), synchronizes external data into a local database, and exposes it through a structured REST API. The system acts as a stable persistence over the external API and trusts SWAPI. Data is processed through several validation layers. If invalid, or malformed or missing required attributes, it is not accepted for further processing.
-
+This project is a **Django REST Framework** backend that integrates with the Star Wars API (SWAPI), synchronizes external data into a local database, and exposes it through a structured REST API. 
+The integration is configured to use https://swapi.info/ instead of the official https://swapi.dev/. The SSL certificate for swapi.dev expired on April 20.
+The system acts as a stable persistence over the external API and trusts SWAPI. Data is processed through several validation layers. 
+If invalid, or malformed or missing required attributes, it is not accepted for further processing.
 The architecture is intentionally designed as a mirrored local representation of SWAPI, meaning the system depends on full external dataset synchronization. 
 If the dataset is incomplete or unavailable, the system cannot function correctly. SWAPI assumed complete and authoritative, or the system breaks.
 Incoming data as an empty array is assumed correct and related records will be deleted.
 It is optimized for medium-sized datasets that do not require high memory consumption, and it fits the intended use case well.
+I was not sure if the official swapi.dev returns paginated results, but I did not find this option in swapi.info, so I did the best with what I had (all data at once).
 
 # BASIC DEPENDENCIES:
 # Python 3.11
@@ -12,7 +15,8 @@ It is optimized for medium-sized datasets that do not require high memory consum
 # PostgreSQL 9.5+ or MySQL 8.0.19+ or SQLite 3.24+
 
 # INSTALLATION AND BASIC COMMANDS:
-*   make build_app (Installs environment from scratch, incuding database and schema creation)
+*   git clone https://github.com/georgegianno/swapi-app.git
+*   cd swapi-app && make build_app (Installs environment from scratch, incuding database and schema creation)
 
 # ARCHITECTURE
 The system follows a layered architecture:
