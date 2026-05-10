@@ -1,0 +1,105 @@
+# OVERVIEW
+This project is a **Django REST Framework** backend that integrates with the Star Wars API (SWAPI), synchronizes external data into a local database, and exposes it through a structured REST API. The system acts as a stable persistence over the external API and trusts SWAPI. Data is processed through several validation layers. If invalid, or malformed or missing required attributes, it is not accepted for further processing.
+
+The architecture is intentionally designed as a mirrored local representation of SWAPI, meaning the system depends on full external dataset synchronization. 
+If the dataset is incomplete or unavailable, the system cannot function correctly. SWAPI assumed complete and authoritative, or the system breaks.
+Incoming data as an empty array is assumed correct and related records will be deleted.
+It is optimized for medium-sized datasets that do not require high memory consumption, and it fits the intended use case well.
+
+# BASIC DEPENDENCIES:
+# Python 3.11
+# Django 4.1+
+# PostgreSQL 9.5+ or MySQL 8.0.19+ or SQLite 3.24+
+
+# INSTALLATION AND BASIC COMMANDS:
+*   make build_app (Installs environment from scratch, incuding database and schema creation)
+
+# ARCHITECTURE
+The system follows a layered architecture:
+
+### API LAYER
+*   Built with **Django REST Framework**
+*   Uses decorators for validation, error handling, and schema documentation
+
+### SERVICE LAYER
+*   Handles all **SWAPI communication**
+*   Responsible for HTTP requests, retries, backoff, and timeout handling
+*   Normalizes external API errors into domain-specific exceptions
+*   Ensures safe JSON parsing and response validation
+*   Isolates external dependency complexity from the rest of the system
+*   No authentication mechanism is implemented, as the API is designed to be public and mirrors SWAPI's open-access model.
+
+### DATA LAYER (MODELS)
+*   Models represent SWAPI entities: `Character`, `Film`, `Starship`. Their relations to other entities (i.e. vehicles) are stored in JsonField and not as many to many.
+*   SWAPI **"url"** field is used as the canonical unique identifier
+*   `AbstractSwapiModel` centralizes shared fields and behavior
+*   Many-to-many relationships use **explicit through models**
+*   Through models store ordering and enforce uniqueness constraints
+
+### UTILITY LAYER
+*   Provides reusable filtering logic (`icontains`-based dynamic filtering, with 100 characters maximum length per parameter)
+*   Standard pagination implementation
+*   Standard API response formatting
+*   Ensures consistency across all list endpoints
+
+# API DESIGN
+### Endpoints:
+*   `POST /sync-db/` → Sync SWAPI data into local database
+*   `GET /characters/` → List characters
+*   `GET /films/` → List films
+*   `GET /starships/` → List starships
+
+### Features:
+*   **Filtering** via query parameters (`icontains` lookup). Acceptable parameters: name, page, num_results. All the other parameters will be ignored and a message is returned.
+*   **Pagination** with configurable page size
+*   **Consistent response structure** across all endpoints
+
+### Standard response format:
+```json
+{
+  "results": [],
+  "page": 1,
+  "pages": 10,
+  "count": 100
+}
+```
+
+# KEY DESIGN DECISIONS
+
+### SWAPI URL AS PRIMARY IDENTIFIER
+All entities use SWAPI URL as the unique key to ensure global uniqueness and support safe synchronization.
+
+### ABSTRACT BASE MODEL
+`AbstractSwapiModel` reduces duplication and provides:
+*   Common fields (url, timestamps, display order)
+*   Default ordering
+*   Helper methods for import/update logic
+
+### EXPLICIT THROUGH MODELS
+Many-to-many relationships are implemented with explicit through models to:
+*   Preserve SWAPI ordering
+*   Enforce uniqueness constraints
+*   Allow extensibility for relationship metadata
+
+### SERVICE LAYER ISOLATION
+External API logic is fully isolated in a service layer to prevent leakage into business or model logic.
+
+### GENERIC QUERY PIPELINE
+A reusable pipeline handles:
+*   Filtering
+*   Ordering
+*   Pagination
+This ensures consistent behavior across all list endpoints.
+
+### ERROR HANDLING STRATEGY
+The system uses layered error handling:
+*   Low-level request errors are caught and retried
+*   External API failures are normalized into domain exceptions
+*   API layer returns clean, controlled error responses
+This prevents raw external errors from leaking into the API.
+
+### DOCUMENTATION & SCHEMA
+The API is fully documented using **OpenAPI 3.0** via `drf-spectacular`. The following documentation endpoints are available:
+*   `/api/schema/`: The raw YAML/JSON OpenAPI schema.
+*   `/api/docs/`: **Swagger UI** for interactive API exploration and testing.
+*   `/api/redoc/`: **ReDoc** for documentation layout.
