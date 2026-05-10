@@ -77,7 +77,6 @@ build_app:
 	@echo 'Requirements OK'
 	make setupdb 
 	@echo 'Setup db OK'
-	make allow_test
 	make mmig
 	make mig
 	@echo 'Migrations OK'
