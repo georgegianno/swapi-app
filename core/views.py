@@ -51,3 +51,21 @@ def starships_list(request):
 @validate_filters(FiltersSerializer)
 def films_list(request):
     return filter_and_paginate_response(request=request, qs=Film._default_manager.all(), query_map={'name': 'title'})
+
+@api_view(['GET'])
+def api_home(request):
+    return Response({
+        'message': 'SWAPI API is running',
+        'endpoints': {
+            'schema': '/api/schema/',
+            'characters': '/api/characters/',
+            'films': '/api/films/',
+            'starships': '/api/starships/',
+            'sync': '/api/sync-db/'
+        },
+        'filters': {
+            'name': 'Filter characters, films and starships with this param',
+            'page': 'Page number for pagination',
+            'num_results': 'Number of results per page',
+        }
+    })
